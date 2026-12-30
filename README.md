@@ -32,6 +32,33 @@ The design incorporates a range of cloud services for efficient video management
 1. **User Registration and Management:**  Leveraging Firebase Auth for user sign-up via Google accounts, with Firestore to maintain additional user details.
 2. **Secure Video Upload Process:** Ensuring authenticated video uploads through signed URLs provided by Google Cloud Storage, managed via Firebase Functions.
 3. **Asynchronous Video Processing:** Utilizing Cloud Pub/Sub as a messaging queue for managing video processing workloads and ensuring scalability.
+
+## Check the video feed locally
+
+The worker writes a `processing` record before it has an output filename.
+The [feed query](yt-api-service/functions/src/video-feed.ts) selects
+`processed` records before applying the ten-video limit, then skips entries
+without a usable filename.
+
+From the repository root, use Node.js 18 and npm to build the functions and
+run the [feed tests](yt-api-service/test/video-feed.test.cjs). The tests use
+an in-memory collection and need no Firebase credentials or emulator.
+
+```sh
+cd yt-api-service
+npm --prefix functions ci --ignore-scripts
+npm --prefix functions run build
+node --test test/video-feed.test.cjs
+```
+
+The first test puts ten unfinished uploads ahead of two processed videos.
+The home page should build just these two watch links from the result.
+
+```text
+/watch?v=processed-sample-0.mp4
+/watch?v=processed-sample-1.mp4
+```
+
 ## Considerations and Limitations
 The design acknowledges certain limitations, like Cloud Run's request timeout and Pub/Sub's message redelivery, along with an absence of content legality checks. Future work is focused on addressing these limitations and expanding functionality.
 
